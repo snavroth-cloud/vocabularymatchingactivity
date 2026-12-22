@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Matching Activity | Intermediate English</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Subtle shake animation for incorrect matches */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        /* Smooth pop animation for correct matches and completion banner */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between antialiased">
+
+    <!-- Main Container -->
+    <main class="w-full max-w-4xl mx-auto px-4 py-8 sm:py-12 flex-grow">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-8">
+            <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-semibold uppercase tracking-wide mb-3">
+                Intermediate English
+            </span>
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-3 tracking-tight">
+                Vocabulary Matching
+            </h1>
+            <p class="text-slate-600 max-w-xl mx-auto text-sm sm:text-base">
+                Select a word on the left, then tap its matching definition on the right to check your answer.
+            </p>
+        </header>
+
+        <!-- Control Bar: Score Counter & Restart Button -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 font-bold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Score</div>
+                    <div class="text-lg font-bold text-slate-900" aria-live="polite">
+                        <span id="score-display">0</span> / <span id="total-display">5</span> matched
+                    </div>
+                </div>
+            </div>
+
+            <button 
+                id="restart-btn" 
+                type="button"
+                class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-sm font-semibold rounded-xl shadow-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                Restart & Shuffle
+            </button>
+        </div>
+
+        <!-- Immediate Feedback Message Box (Replaces alert()) -->
+        <div 
+            id="feedback-box" 
+            role="status" 
+            aria-live="polite"
+            class="min-h-[3.25rem] mb-6 rounded-xl px-4 py-3 text-sm sm:text-base font-medium flex items-center justify-center text-center transition-all duration-200 bg-slate-100 text-slate-600 border border-slate-200">
+            Choose a vocabulary word to begin!
+        </div>
+
+        <!-- Matching Columns Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            <!-- Words Column -->
+            <section aria-labelledby="words-heading">
+                <h2 id="words-heading" class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">
+                    Vocabulary Words
+                </h2>
+                <div id="words-container" class="flex flex-col gap-3">
+                    <!-- Word buttons will be injected here via JavaScript -->
+                </div>
+            </section>
+
+            <!-- Definitions Column -->
+            <section aria-labelledby="definitions-heading">
+                <h2 id="definitions-heading" class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">
+                    Definitions
+                </h2>
+                <div id="definitions-container" class="flex flex-col gap-3">
+                    <!-- Definition buttons will be injected here via JavaScript -->
+                </div>
+            </section>
+        </div>
+
+        <!-- Completion Celebration Banner (Hidden until all 5 are matched) -->
+        <div 
+            id="completion-banner" 
+            class="hidden mt-8 bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center shadow-sm">
+            <div class="text-3xl mb-2" aria-hidden="true">🎉</div>
+            <h3 class="text-xl font-bold text-emerald-900 mb-1">Excellent work!</h3>
+            <p class="text-emerald-700 text-sm sm:text-base mb-4">
+                You matched all 5 vocabulary words correctly.
+            </p>
+            <button 
+                id="play-again-btn" 
+                type="button"
+                class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
+                Practice Again
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-xs text-slate-400">
+        Interactive English Learning Activity
+    </footer>
+
+    <script>
+        // Vocabulary dataset: 5 intermediate-level English words and definitions
+        const vocabularyList = [
+            {
+                id: 'resilient',
+                word: 'Resilient',
+                partOfSpeech: 'adj.',
+                definition: 'Able to recover quickly from difficulties or adapt well to change.'
+            },
+            {
+                id: 'eloquent',
+                word: 'Eloquent',
+                partOfSpeech: 'adj.',
+                definition: 'Fluent, clear, and persuasive in speaking or writing.'
+            },
+            {
+                id: 'pragmatic',
+                word: 'Pragmatic',
+                partOfSpeech: 'adj.',
+                definition: 'Dealing with things sensibly and realistically based on practical considerations.'
+            },
+            {
+                id: 'meticulous',
+                word: 'Meticulous',
+                partOfSpeech: 'adj.',
+                definition: 'Showing great attention to detail; very careful and precise.'
+            },
+            {
+                id: 'ambiguous',
+                word: 'Ambiguous',
+                partOfSpeech: 'adj.',
+                definition: 'Open to more than one interpretation; not having one obvious meaning.'
+            }
+        ];
+
+        // Application state
+        let selectedWordId = null;
+        let matchedIds = new Set();
+        let isProcessing = false; // Prevents rapid clicks during incorrect feedback animation
+
+        // DOM Elements
+        const wordsContainer = document.getElementById('words-container');
+        const definitionsContainer = document.getElementById('definitions-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const totalDisplay = document.getElementById('total-display');
+        const feedbackBox = document.getElementById('feedback-box');
+        const restartBtn = document.getElementById('restart-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const completionBanner = document.getElementById('completion-banner');
+
+        /**
+         * Fisher-Yates shuffle algorithm to randomize an array.
+         * @param {Array} array - The array to shuffle.
+         * @returns {Array} A new shuffled array.
+         */
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        /**
+         * Updates the feedback message box with semantic styling.
+         * @param {string} message - The text to display.
+         * @param {'neutral'|'correct'|'incorrect'} type - The visual state.
+         */
+        function setFeedback(message, type = 'neutral') {
+            feedbackBox.textContent = message;
+            feedbackBox.className = 'min-h-[3.25rem] mb-6 rounded-xl px-4 py-3 text-sm sm:text-base font-medium flex items-center justify-center text-center transition-all duration-200 border ';
+
+            if (type === 'correct') {
+                feedbackBox.className += 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            } else if (type === 'incorrect') {
+                feedbackBox.className += 'bg-rose-50 text-rose-800 border-rose-200';
+            } else {
+                feedbackBox.className += 'bg-slate-100 text-slate-600 border-slate-200';
+            }
+        }
+
+        /**
+         * Updates the score counter UI.
+         */
+        function updateScore() {
+            scoreDisplay.textContent = matchedIds.size;
+            totalDisplay.textContent = vocabularyList.length;
+
+            if (matchedIds.size === vocabularyList.length) {
+                completionBanner.classList.remove('hidden');
+                completionBanner.classList.add('animate-pop');
+            } else {
+                completionBanner.classList.add('hidden');
+                completionBanner.classList.remove('animate-pop');
+            }
+        }
+
+        /**
+         * Applies default styling to a word or definition button.
+         */
+        function getDefaultButtonClasses() {
+            return 'w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-800 shadow-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer';
+        }
+
+        /**
+         * Handles clicking/tapping a vocabulary word.
+         * @param {string} wordId - The unique ID of the selected word.
+         * @param {HTMLButtonElement} btnEl - The clicked button element.
+         */
+        function handleWordSelect(wordId, btnEl) {
+            if (isProcessing || matchedIds.has(wordId)) return;
+
+            // Deselect any previously selected word button
+            const allWordBtns = wordsContainer.querySelectorAll('button');
+            allWordBtns.forEach(btn => {
+                if (!matchedIds.has(btn.dataset.id)) {
+                    btn.className = getDefaultButtonClasses();
+                }
+            });
+
+            // Toggle off if clicking the same word again
+            if (selectedWordId === wordId) {
+                selectedWordId = null;
+                setFeedback('Selection cleared. Choose a vocabulary word to continue.', 'neutral');
+                return;
+            }
+
+            // Highlight the newly selected word
+            selectedWordId = wordId;
+            btnEl.className = 'w-full text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-950 shadow-sm ring-2 ring-indigo-200 transition-all duration-150 focus:outline-none cursor-pointer';
+            
+            const selectedItem = vocabularyList.find(item => item.id === wordId);
+            setFeedback(`Now select the matching definition for "${selectedItem.word}".`, 'neutral');
+        }
+
+        /**
+         * Handles clicking/tapping a definition.
+         * @param {string} defId - The unique ID corresponding to the definition.
+         * @param {HTMLButtonElement} defBtnEl - The clicked definition button element.
+         */
+        function handleDefinitionSelect(defId, defBtnEl) {
+            if (isProcessing || matchedIds.has(defId)) return;
+
+            if (!selectedWordId) {
+                setFeedback('Please select a vocabulary word from the left column first.', 'neutral');
+                return;
+            }
+
+            const wordBtnEl = wordsContainer.querySelector(`button[data-id="${selectedWordId}"]`);
+            const wordItem = vocabularyList.find(item => item.id === selectedWordId);
+
+            if (selectedWordId === defId) {
+                // Correct match
+                matchedIds.add(defId);
+                selectedWordId = null;
+
+                const matchedClasses = 'w-full text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 shadow-sm cursor-default animate-pop';
+                wordBtnEl.className = matchedClasses;
+                defBtnEl.className = matchedClasses;
+                wordBtnEl.disabled = true;
+                defBtnEl.disabled = true;
+
+                // Add subtle checkmarks
+                wordBtnEl.innerHTML += '<span class="float-right text-emerald-600 font-bold" aria-label="Matched">✓</span>';
+                defBtnEl.innerHTML += '<span class="float-right text-emerald-600 font-bold ml-2" aria-label="Matched">✓</span>';
+
+                setFeedback(`Correct! "${wordItem.word}" is matched.`, 'correct');
+                updateScore();
+            } else {
+                // Incorrect match
+                isProcessing = true;
+                const wrongClasses = 'w-full text-left p-4 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-900 shadow-sm animate-shake';
+                
+                wordBtnEl.className = wrongClasses;
+                defBtnEl.className = wrongClasses;
+
+                setFeedback('Not quite right. Try again!', 'incorrect');
+
+                // Reset visual state after brief pause so the learner can retry
+                setTimeout(() => {
+                    if (!matchedIds.has(wordBtnEl.dataset.id)) {
+                        wordBtnEl.className = getDefaultButtonClasses();
+                    }
+                    if (!matchedIds.has(defBtnEl.dataset.id)) {
+                        defBtnEl.className = getDefaultButtonClasses();
+                    }
+                    selectedWordId = null;
+                    isProcessing = false;
+                }, 800);
+            }
+        }
+
+        /**
+         * Initializes or restarts the activity, shuffling the definitions.
+         */
+        function initActivity() {
+            selectedWordId = null;
+            matchedIds.clear();
+            isProcessing = false;
+
+            wordsContainer.innerHTML = '';
+            definitionsContainer.innerHTML = '';
+
+            // Render words in standard order
+            vocabularyList.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.id = item.id;
+                btn.className = getDefaultButtonClasses();
+                btn.innerHTML = `
+                    <span class="font-semibold text-base sm:text-lg">${item.word}</span>
+                    <span class="ml-2 text-xs font-medium text-slate-400 italic">${item.partOfSpeech}</span>
+                `;
+                btn.addEventListener('click', () => handleWordSelect(item.id, btn));
+                wordsContainer.appendChild(btn);
+            });
+
+            // Render definitions in shuffled order
+            const shuffledDefinitions = shuffleArray(vocabularyList);
+            shuffledDefinitions.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.id = item.id;
+                btn.className = getDefaultButtonClasses();
+                btn.innerHTML = `<span class="text-sm sm:text-base leading-relaxed">${item.definition}</span>`;
+                btn.addEventListener('click', () => handleDefinitionSelect(item.id, btn));
+                definitionsContainer.appendChild(btn);
+            });
+
+            updateScore();
+            setFeedback('Choose a vocabulary word to begin!', 'neutral');
+        }
+
+        // Event Listeners
+        restartBtn.addEventListener('click', initActivity);
+        playAgainBtn.addEventListener('click', initActivity);
+
+        // Start the activity when the page loads
+        window.addEventListener('DOMContentLoaded', initActivity);
+    </script>
+</body>
+</html>
